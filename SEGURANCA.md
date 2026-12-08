@@ -31,10 +31,9 @@ As páginas são estáticas: HTML, CSS e JavaScript servidos pelo GitHub Pages. 
 
 - **Cabeçalhos HTTP:** o GitHub Pages não permite configurar cabeçalhos como `Content-Security-Policy`, `frame-ancestors` e `X-Content-Type-Options`. Por isso, a CSP vai em `<meta>` e a proteção contra iframe é feita em JavaScript. Hospedado em servidor interno (IIS, por exemplo), o app pode receber esses cabeçalhos.
 - **Integridade do pacote:** o SHA-256 detecta alteração acidental ou edição manual simples, mas não substitui assinatura digital. Quem altera o pacote de propósito consegue recalcular o código. A assinatura digital do pacote é a evolução indicada.
-- **Histórico do repositório:** a base criptografada publicada em 24/11/2026, com AES-256-GCM e senha de 100 bits, continua no histórico do Git até que o histórico seja reescrito.
+- **Histórico do repositório:** foi zerado em 08/12/2026. A base criptografada publicada em 24/11/2026 e o endereço do banco não constam mais em nenhum commit.
 
 ## Ações fora do código
 
 1. **Excluir o projeto Firebase "Patrimono":** no console do Firebase, abrir as configurações do projeto e excluir. Isso apaga o banco e tudo o que ficou nele.
 2. **Revogar o token do GitHub** usado para publicar a base: GitHub, Settings, Developer settings, Personal access tokens.
-3. **Reescrever o histórico do repositório**, se o STI exigir, para tirar a base antiga.
