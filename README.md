@@ -19,7 +19,7 @@ Este repositório contém **somente o código**. Nenhum dado de patrimônio fica
 1. **Painel:** carregar o Excel da base do sistema, com as colunas `PATRIMONIO`, `DESCRICAO` e `CODFILIAL`.
 2. **Painel:** em "Pacote para os celulares", clicar em **Gerar pacote (.json)** e enviar o arquivo às filiais por e-mail ou Teams.
 3. **Celular:** em "Pacote de dados", tocar em **Importar pacote de dados (.json)**. Na primeira vez, escolher a filial do aparelho.
-4. **Celular:** **Nova conferência**, ler as plaquetas e **Finalizar**. O app gera `Conferencia_<código>.xlsx`.
+4. **Celular:** **Nova conferência**, ler as plaquetas e **Finalizar**. O app gera `Conferencia_<código>.csv`, que o Excel abre. O Chrome não deixa compartilhar `.xlsx`; ele só é usado, por download, onde não há compartilhamento de arquivos.
 5. **Envio:** o app abre a tela de compartilhar do Android; a pessoa escolhe OneDrive e a pasta `Conferencia`. O OneDrive do Android não deixa outro app gravar direto nas pastas dele.
 6. **Painel:** com a **pasta de entrada** escolhida (a mesma pasta, sincronizada no PC), o painel importa sozinho o que chega e move cada arquivo para `Processados`. Também dá para importar à mão em **Importar arquivos dos celulares**.
 

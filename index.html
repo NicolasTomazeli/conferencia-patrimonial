@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="estilo.css?v=2.1.2">
+<link rel="stylesheet" href="estilo.css?v=2.2.0">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
     <div class="pilha mt14">
       <button id="btnFinalizadas" class="sec" hidden>Conferências finalizadas</button>
       <label class="btn texto">Continuar uma conferência de outro celular
-        <input type="file" id="arqConf" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <input type="file" id="arqConf" accept=".csv,.xlsx,text/csv,text/comma-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       </label>
     </div>
 
@@ -101,7 +101,7 @@
   <header class="topo"><button data-voltar>Voltar</button><h1 id="listaTitulo">Conferências</h1></header>
   <main>
     <p class="info" id="listaVazia" hidden>Nenhuma conferência aqui.</p>
-    <p class="info" id="listaDica">Toque em "Enviar" para mandar o Excel de novo. Na tela de compartilhar, escolha OneDrive e a pasta "Conferencia".</p>
+    <p class="info" id="listaDica">Toque em "Enviar" para mandar o arquivo de novo. Na tela de compartilhar, escolha OneDrive e a pasta "Conferencia".</p>
     <div class="nota" id="listaMsg"></div>
     <ul class="lista cartoes" id="listaConfs"></ul>
   </main>
@@ -180,10 +180,10 @@
   </div>
 </section>
 
-<script src="lib/xlsx.full.min.js?v=2.1.2"></script>
-<script src="lib/zxing-reader.js?v=2.1.2"></script>
-<script src="lib/ocr/tesseract.min.js?v=2.1.2"></script>
-<script src="comum.js?v=2.1.2"></script>
-<script src="app.js?v=2.1.2"></script>
+<script src="lib/xlsx.full.min.js?v=2.2.0"></script>
+<script src="lib/zxing-reader.js?v=2.2.0"></script>
+<script src="lib/ocr/tesseract.min.js?v=2.2.0"></script>
+<script src="comum.js?v=2.2.0"></script>
+<script src="app.js?v=2.2.0"></script>
 </body>
 </html>

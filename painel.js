@@ -359,7 +359,7 @@ async function importar(arq) {
 
 // ---------- Pasta de entrada ----------
 // Pasta do OneDrive sincronizada neste computador, onde os celulares salvam as conferências.
-// O painel importa sozinho os arquivos "Conferencia_*.xlsx" que chegam e move cada um para "Processados".
+// O painel importa sozinho os arquivos "Conferencia_*.csv" (ou .xlsx) que chegam e move cada um para "Processados".
 const PASTA_PROCESSADOS = 'Processados';
 let entradaHandle = null, entradaOcupada = false, entradaEm = 0;
 
@@ -395,7 +395,7 @@ async function verificarEntrada() {
     const antes = (await kvLer('entradaVistos')) || {};
     const vistos = {}, msgs = [], achados = [];
     for await (const [nome, h] of entradaHandle.entries()) {
-      if (h.kind === 'file' && /^Conferencia_[\w-]+\.xlsx$/i.test(nome)) achados.push([nome, await h.getFile()]);
+      if (h.kind === 'file' && /^Conferencia_[\w-]+( \(\d+\))?\.(csv|xlsx)$/i.test(nome)) achados.push([nome, await h.getFile()]);
     }
     // do mais antigo para o mais novo: o envio parcial entra antes do arquivo final
     achados.sort((a, b) => a[1].lastModified - b[1].lastModified);

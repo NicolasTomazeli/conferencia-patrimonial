@@ -390,7 +390,7 @@ function desenharLista() {
     ul.appendChild(li);
   }
   $('listaMais').hidden = itens.length <= 100;
-  $('listaMais').textContent = 'Mostrando os 100 mais recentes de ' + itens.length + '. Todos vão para o Excel.';
+  $('listaMais').textContent = 'Mostrando os 100 mais recentes de ' + itens.length + '. Todos vão para o arquivo enviado.';
 }
 
 async function registrar(valor, origem) {
@@ -829,26 +829,47 @@ async function montarExcel(codigo) {
 // O Excel sai pela tela de compartilhar do Android. Para chegar à pasta que o painel lê, a pessoa
 // escolhe OneDrive e a pasta "Conferencia". O OneDrive do Android não deixa outro app gravar direto
 // nas pastas dele, então não há como pular essa tela sem ligar o app à conta Microsoft.
-// Devolve { via: 'compartilhar' | 'download' | 'cancelado', nome }.
-async function exportar(codigo) {
-  const { blob, nome } = await montarExcel(codigo);
-  const arquivo = new File([blob], nome, { type: blob.type });
-  try {
-    if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
-      await navigator.share({ files: [arquivo], title: nome });
-      return { via: 'compartilhar', nome };
-    }
-  } catch (e) {
-    if (e && e.name === 'AbortError') return { via: 'cancelado', nome };   // fechou a tela de compartilhar
+// O Chrome só deixa compartilhar alguns tipos de arquivo, e o Excel (.xlsx) não está entre eles.
+// Por isso o arquivo que vai para o painel é um CSV, que o Excel também abre. O .xlsx fica como
+// reserva, por download, nos navegadores que não compartilham arquivos.
+async function montarCsv(codigo) {
+  const c = await confLer(codigo);
+  const itens = (await leiturasDe(codigo)).sort((a, b) => a.primeira - b.primeira);
+  const fixos = [c.status === 'finalizada' ? 'Finalizada' : 'Parcial (em andamento)', c.dispositivo,
+    dataHora(c.criadaEm), dataHora(c.finalizadaEm), VERSAO_APP];
+  const linhas = [COLUNAS_LEITURA.concat(COLUNAS_INFO_CSV)];
+  for (const l of itens) {
+    linhas.push([c.codigo, l.patrimonio, l.descricao, l.filialBase, l.filialAtual, l.setor, l.usuario,
+      dataHora(l.primeira), dataHora(l.ultima), l.qtd, l.origem, situacaoDe(l)].concat(fixos));
   }
+  if (!itens.length) linhas.push([c.codigo, '', '', '', c.filial, '', c.usuario, '', '', '', '', ''].concat(fixos));
+  const nome = 'Conferencia_' + c.codigo + (c.status === 'finalizada' ? '' : '_PARCIAL') + '.csv';
+  // o BOM no início faz o Excel abrir os acentos corretamente
+  return new File(['\uFEFF' + linhas.map(r => r.map(celulaCsv).join(';')).join('\r\n') + '\r\n'], nome, { type: 'text/csv' });
+}
+
+// Devolve { via: 'compartilhar' | 'download' | 'cancelado' | 'toque', nome }.
+async function exportar(codigo) {
+  const csv = await montarCsv(codigo);
+  if (navigator.canShare && navigator.canShare({ files: [csv] })) {
+    try {
+      await navigator.share({ files: [csv], title: csv.name });
+      return { via: 'compartilhar', nome: csv.name };
+    } catch (e) {
+      if (e && e.name === 'AbortError') return { via: 'cancelado', nome: csv.name };     // fechou a tela de compartilhar
+      if (e && e.name === 'NotAllowedError') return { via: 'toque', nome: csv.name };    // passou tempo demais desde o toque
+    }
+  }
+  const { blob, nome } = await montarExcel(codigo);
   baixarArquivo(blob, nome);
   return { via: 'download', nome };
 }
 
 function avisoEnvio(id, r) {
-  $(id).className = 'nota ' + (r.via === 'cancelado' ? 'aviso' : r.via === 'compartilhar' ? 'bom' : '');
+  $(id).className = 'nota ' + (r.via === 'cancelado' || r.via === 'toque' ? 'aviso' : r.via === 'compartilhar' ? 'bom' : '');
   $(id).textContent = r.via === 'cancelado' ? 'O envio foi cancelado. Toque em "Enviar" para tentar de novo.' :
-    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '.' : 'Arquivo salvo em Downloads: ' + r.nome + '.';
+    r.via === 'toque' ? 'A tela de compartilhar não abriu. Toque em "Enviar" para mandar o arquivo.' :
+    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '.' : 'Este navegador não compartilha arquivos. Salvo em Downloads: ' + r.nome + '.';
 }
 
 $('btnParcial').addEventListener('click', async () => {

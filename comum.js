@@ -3,7 +3,7 @@
 
 // Ao mudar a versão, mude também o "?v=" dos arquivos em index.html e painel.html e o nome do cache em sw.js.
 // O "?v=" garante que a página e os scripts sejam sempre da mesma versão.
-const VERSAO_APP = '2.1.2';
+const VERSAO_APP = '2.2.0';
 const ABA_LEITURAS = 'Conferencia';
 const ABA_INFO = 'Info';
 const COLUNAS_LEITURA = [
@@ -180,20 +180,58 @@ async function lerArquivoBase(arquivo) {
   return linhas;
 }
 
-// Lê um Excel gerado pelo coletor. Devolve { info, porCodigo: Map(código -> leituras) }.
+// Colunas a mais do CSV do coletor: os dados da conferência, repetidos em cada linha.
+const COLUNAS_INFO_CSV = ['Status', 'Dispositivo', 'Início', 'Finalização', 'Versão do app'];
+
+// Lê um CSV separado por ponto e vírgula, com aspas. Tira o apóstrofo de proteção posto por celulaCsv.
+function lerCsv(texto) {
+  const linhas = [];
+  let linha = [], campo = '', aspas = false;
+  texto = texto.replace(/^\uFEFF/, '');
+  for (let i = 0; i < texto.length; i++) {
+    const ch = texto[i];
+    if (aspas) {
+      if (ch === '"') { if (texto[i + 1] === '"') { campo += '"'; i++; } else aspas = false; }
+      else campo += ch;
+    } else if (ch === '"') aspas = true;
+    else if (ch === ';') { linha.push(campo); campo = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && texto[i + 1] === '\n') i++;
+      linha.push(campo); campo = '';
+      if (linha.some(c => c !== '')) linhas.push(linha);
+      linha = [];
+    } else campo += ch;
+  }
+  linha.push(campo);
+  if (linha.some(c => c !== '')) linhas.push(linha);
+  return linhas.map(r => r.map(c => c.replace(/^'(?=[=+\-@])/, '')));
+}
+
+// Lê um arquivo gerado pelo coletor (CSV ou Excel). Devolve { info, porCodigo: Map(código -> leituras) }.
 async function lerArquivoConferencia(arq) {
   conferirTamanho(arq, LIMITE_PLANILHA);
-  const wb = XLSX.read(await arq.arrayBuffer(), { type: 'array' });
-  const ws = wb.Sheets[ABA_LEITURAS];
-  if (!ws) throw new Error('não é um arquivo do coletor (falta a aba "' + ABA_LEITURAS + '").');
-  const m = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+  const ehCsv = /\.csv$/i.test(arq.name);
+  const info = {};
+  let m;
+  if (ehCsv) {
+    m = lerCsv(await arq.text());
+  } else {
+    const wb = XLSX.read(await arq.arrayBuffer(), { type: 'array' });
+    const ws = wb.Sheets[ABA_LEITURAS];
+    if (!ws) throw new Error('não é um arquivo do coletor (falta a aba "' + ABA_LEITURAS + '").');
+    m = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', blankrows: false });
+    if (wb.Sheets[ABA_INFO]) {
+      for (const r of XLSX.utils.sheet_to_json(wb.Sheets[ABA_INFO], { header: 1, defval: '' })) info[semAcento(r[0])] = r[1];
+    }
+  }
   const cab = (m[0] || []).map(semAcento);
   const idx = COLUNAS_LEITURA.map(c => cab.indexOf(semAcento(c)));
-  if (idx[0] < 0 || idx[1] < 0) throw new Error('colunas de código da conferência ou patrimônio não encontradas.');
-
-  const info = {};
-  if (wb.Sheets[ABA_INFO]) {
-    for (const r of XLSX.utils.sheet_to_json(wb.Sheets[ABA_INFO], { header: 1, defval: '' })) info[semAcento(r[0])] = r[1];
+  if (idx[0] < 0 || idx[1] < 0) throw new Error('não é um arquivo do coletor (colunas de código da conferência ou patrimônio não encontradas).');
+  if (ehCsv && m[1]) {
+    for (const c of COLUNAS_INFO_CSV) { const i = cab.indexOf(semAcento(c)); if (i >= 0) info[semAcento(c)] = m[1][i]; }
+    info[semAcento('Código da Conferência')] = m[1][idx[0]];
+    if (idx[4] >= 0) info.FILIAL = m[1][idx[4]];
+    if (idx[6] >= 0) info.USUARIO = m[1][idx[6]];
   }
   const pega = (r, i) => idx[i] >= 0 ? r[idx[i]] : '';
 
