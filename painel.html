@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; worker-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel · Conferência Patrimonial</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body class="painel">
+<header class="topo">
+  <h1>Conferência Patrimonial<span class="sub">Painel de apuração</span></h1>
+  <nav class="navegacao" id="nav">
+    <button data-aba="abaConf" class="sel">Conferências</button>
+    <button data-aba="abaAcessos">Acessos</button>
+  </nav>
+  <span class="estado-base" id="versao"></span>
+</header>
+<main>
+<section id="abaConf">
+  <div class="grade">
+
+    <!-- ===== lateral ===== -->
+    <aside class="lateral">
+      <div class="bloco">
+        <h2>Conferências</h2>
+        <label class="btn mt12">Importar arquivos dos celulares
+          <input type="file" id="arqConf" accept=".xlsx" multiple>
+        </label>
+        <div class="info" id="importMsg"></div>
+        <button id="btnGeral" class="sec mt12" hidden>Ver todas as conferências</button>
+        <p class="info" id="confVazia">Nenhuma conferência importada ainda.</p>
+        <ul class="lista confs mt8" id="listaConfs"></ul>
+      </div>
+
+      <details class="recolhe" id="baseDetalhes">
+        <summary>
+          <span class="ponto" id="basePonto"></span>
+          <span>Base de ativos<span class="apoio" id="baseResumo">Verificando...</span></span>
+        </summary>
+        <div class="dentro">
+          <div class="info mt0" id="baseInfo"></div>
+          <label class="btn sec mt12">Carregar Excel do sistema
+            <input type="file" id="arqBase" accept=".xlsx,.txt,.tsv,.csv">
+          </label>
+        </div>
+      </details>
+
+      <details class="recolhe" id="filDetalhes">
+        <summary>
+          <span class="ponto" id="filPonto"></span>
+          <span>Filiais e termo<span class="apoio" id="filResumo"></span></span>
+        </summary>
+        <div class="dentro">
+          <div class="info mt0" id="filInfo"></div>
+          <label class="btn sec mt12">Carregar planilha de termos
+            <input type="file" id="arqModelo" accept=".xlsm,.xlsx">
+          </label>
+        </div>
+      </details>
+
+      <details class="recolhe" id="pacDetalhes" open>
+        <summary>
+          <span class="ponto" id="pacPonto"></span>
+          <span>Pacote para os celulares<span class="apoio" id="pacResumo"></span></span>
+        </summary>
+        <div class="dentro">
+          <div class="info mt0" id="pacInfo"></div>
+          <div class="linha"><button id="btnPacote" disabled>Gerar pacote (.json)</button></div>
+          <div class="nota" id="pacMsg"></div>
+        </div>
+      </details>
+    </aside>
+
+    <!-- ===== conteúdo ===== -->
+    <div class="conteudo">
+      <div class="vazio" id="semSelecao">
+        <h2>Nenhuma conferência aberta</h2>
+        <ol>
+          <li>Em <b>Base de ativos</b>, carregue o Excel do sistema. Ele fica guardado neste computador.</li>
+          <li>Em <b>Pacote para os celulares</b>, gere o arquivo .json e envie às filiais por e-mail ou Teams. No celular, elas tocam em "Importar pacote de dados".</li>
+          <li>Clique em <b>Importar arquivos dos celulares</b> e escolha os Excel que as filiais enviaram.</li>
+          <li>Selecione a conferência na lista para ver o que foi localizado, o que falta e o que precisa ser transferido.</li>
+        </ol>
+      </div>
+
+      <div id="geral" hidden>
+        <div class="cabecalho">
+          <div class="titulo">
+            <h2>Conferências</h2>
+            <div class="info" id="geralInfo"></div>
+          </div>
+        </div>
+        <div class="tabela solta"><table id="tabGeral"></table></div>
+      </div>
+
+      <div id="detalhe" hidden>
+        <div class="cabecalho">
+          <div class="titulo">
+            <h2 id="detTitulo"></h2>
+            <div class="info" id="detInfo"></div>
+          </div>
+          <div class="acoes">
+            <button id="btnRelatorio">Exportar relatório em Excel</button>
+            <button id="btnTermos" class="sec">Termos de transferência</button>
+            <button id="btnArquivar" class="sec" hidden>Gravar na pasta</button>
+            <button id="btnStatus" class="sec">Marcar como finalizada</button>
+            <button id="btnExcluir" class="perigo">Excluir</button>
+          </div>
+        </div>
+        <div class="nota aviso" id="detAviso" hidden></div>
+        <div class="nota" id="arquivoInfo"></div>
+        <div class="resumo" id="resumo"></div>
+
+        <div class="bloco" id="termoBox" hidden>
+          <h2>Termos de transferência</h2>
+          <p class="info" id="termoInfo"></p>
+          <div class="campos2">
+            <label class="campo">Data do documento
+              <input type="date" id="termoData">
+            </label>
+          </div>
+          <div id="termoGrupos"></div>
+          <datalist id="listaCargos"></datalist>
+          <div class="linha">
+            <button id="btnTermoCancelar" class="sec">Fechar</button>
+            <button id="btnTermoCsv" class="sec">Baixar CSV das transferências</button>
+            <button id="btnTermoImprimir">Gerar termos (imprimir ou salvar em PDF)</button>
+          </div>
+        </div>
+
+        <div class="barra-abas">
+          <div class="abas" id="abas"></div>
+          <input type="search" id="busca" placeholder="Filtrar por número ou descrição">
+        </div>
+        <div class="tabela"><table id="tabela"></table></div>
+        <div class="info" id="tabInfo"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="abaAcessos" hidden>
+  <div class="grade-acessos">
+    <div>
+      <div class="bloco">
+        <h2>Pasta do controle de ativos</h2>
+        <p class="info" id="pastaInfo"></p>
+        <div class="linha">
+          <button id="btnPasta" class="sec">Escolher pasta</button>
+          <button id="btnPastaReconectar" hidden>Reconectar</button>
+        </div>
+        <div class="nota" id="pastaMsg"></div>
+      </div>
+
+      <div class="bloco">
+        <h2 id="uTitulo">Novo usuário</h2>
+        <label class="campo">Nome
+          <input type="text" id="uNome" autocomplete="off">
+        </label>
+        <label class="campo">E-mail
+          <input type="text" id="uEmail" inputmode="email" autocomplete="off" spellcheck="false">
+        </label>
+        <label class="campo">Perfil
+          <small>Cada regional tem um só responsável. Os nomes vão no pacote dos celulares, para sugestão; os e-mails ficam só neste computador.</small>
+          <select id="uPerfil"><option>Responsável</option><option>Operador</option></select>
+        </label>
+        <label class="campo">Regional
+          <select id="uRegional"></select>
+        </label>
+        <div class="nota erro" id="uErro"></div>
+        <div class="linha">
+          <button id="btnUCancelar" class="sec" hidden>Cancelar</button>
+          <button id="btnUSalvar">Salvar usuário</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cabecalho">
+        <div class="titulo">
+          <h2>Regionais</h2>
+          <div class="info" id="acessosInfo"></div>
+        </div>
+      </div>
+      <div class="tabela solta"><table id="tabRegionais"></table></div>
+      <h2 class="secao">Usuários</h2>
+      <div class="tabela solta"><table id="tabUsuarios"></table></div>
+      <h2 class="secao">Registro de atividades</h2>
+      <p class="info mt0">Bases carregadas, pacotes gerados, importações aceitas e recusadas, arquivamentos e mudanças de usuários. Fica só neste computador.</p>
+      <div class="tabela solta"><table id="tabRegistro"></table></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<div id="impressao"></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="comum.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>
