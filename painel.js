@@ -357,6 +357,93 @@ async function importar(arq) {
   return partes.join('<br>');
 }
 
+// ---------- Pasta de entrada ----------
+// Pasta do OneDrive sincronizada neste computador, onde os celulares salvam as conferências.
+// O painel importa sozinho os arquivos "Conferencia_*.xlsx" que chegam e move cada um para "Processados".
+const PASTA_PROCESSADOS = 'Processados';
+let entradaHandle = null, entradaOcupada = false, entradaEm = 0;
+
+async function mostrarEntrada() {
+  const ok = await permissaoPasta(entradaHandle, false);
+  $('entradaPonto').className = 'ponto ' + (!entradaHandle ? '' : ok ? 'bom' : 'aviso');
+  $('entradaInfo').textContent = !entradaHandle ?
+    'Escolha a pasta do OneDrive onde os celulares salvam as conferências. O painel importa sozinho o que chegar nela.' :
+    !ok ? 'Pasta "' + entradaHandle.name + '": o navegador pede autorização de novo. Clique em "Reconectar".' :
+    'Pasta "' + entradaHandle.name + '" conectada.' + (entradaEm ? ' Última verificação às ' + dataHora(entradaEm).slice(11, 19) + '.' : '');
+  $('btnEntrada').textContent = entradaHandle ? 'Trocar pasta de entrada' : 'Escolher pasta de entrada';
+  $('btnEntrada').className = entradaHandle ? 'texto' : 'sec mt12';
+  $('btnEntradaReconectar').hidden = !entradaHandle || ok;
+  $('btnEntradaAgora').hidden = !entradaHandle || !ok;
+}
+
+async function moverProcessado(arq, nome) {
+  try {
+    const dir = await entradaHandle.getDirectoryHandle(PASTA_PROCESSADOS, { create: true });
+    const d = new Date();
+    const carimbo = d.getFullYear() + doisDigitos(d.getMonth() + 1) + doisDigitos(d.getDate()) + '-' +
+      doisDigitos(d.getHours()) + doisDigitos(d.getMinutes()) + doisDigitos(d.getSeconds());
+    await gravarArquivo(dir, carimbo + '_' + nome, arq);
+    await entradaHandle.removeEntry(nome);
+    return true;
+  } catch (e) { return false; }
+}
+
+async function verificarEntrada() {
+  if (entradaOcupada || !entradaHandle || !(await permissaoPasta(entradaHandle, false))) return;
+  entradaOcupada = true;
+  try {
+    const antes = (await kvLer('entradaVistos')) || {};
+    const vistos = {}, msgs = [], achados = [];
+    for await (const [nome, h] of entradaHandle.entries()) {
+      if (h.kind === 'file' && /^Conferencia_[\w-]+\.xlsx$/i.test(nome)) achados.push([nome, await h.getFile()]);
+    }
+    // do mais antigo para o mais novo: o envio parcial entra antes do arquivo final
+    achados.sort((a, b) => a[1].lastModified - b[1].lastModified);
+    for (const [nome, arq] of achados) {
+      const chave = arq.size + '|' + arq.lastModified;
+      if (antes[nome] === chave) { vistos[nome] = chave; continue; }   // já tratado e não mudou
+      if (Date.now() - arq.lastModified < 4000) continue;               // ainda pode estar sendo gravado
+      try {
+        msgs.push(await importar(arq));
+        registrarEvento('Conferência importada da pasta', nome);
+        if (!(await moverProcessado(arq, nome))) vistos[nome] = chave;
+      } catch (e) {
+        vistos[nome] = chave;
+        msgs.push('<span class="erro">' + escapar(nome) + ': ' + escapar(e.message) + '</span>');
+        registrarEvento('Arquivo recusado', nome + ': ' + e.message);
+      }
+    }
+    await kvGravar('entradaVistos', vistos);
+    entradaEm = Date.now();
+    if (msgs.length) {
+      $('importMsg').innerHTML = msgs.join('<br>');
+      await desenharConferencias();
+      if (selecionada) await abrir(selecionada);
+    }
+  } catch (e) {
+    $('importMsg').innerHTML = '<span class="erro">Não foi possível ler a pasta de entrada: ' + escapar(e.message) + '</span>';
+  } finally {
+    entradaOcupada = false;
+    mostrarEntrada();
+  }
+}
+
+$('btnEntrada').addEventListener('click', async () => {
+  if (!window.showDirectoryPicker) { $('entradaInfo').textContent = 'Este navegador não lê pastas. Use o Edge ou o Chrome no computador.'; return; }
+  try {
+    entradaHandle = await window.showDirectoryPicker({ id: 'entrada-conferencias', mode: 'readwrite' });
+    await kvGravar('pastaEntrada', entradaHandle);
+    await kvGravar('entradaVistos', {});
+    registrarEvento('Pasta de entrada conectada', entradaHandle.name);
+    await verificarEntrada();
+  } catch (e) {
+    if (e.name !== 'AbortError') $('entradaInfo').textContent = 'Não foi possível abrir a pasta (' + e.message + ').';
+  }
+  mostrarEntrada();
+});
+$('btnEntradaReconectar').addEventListener('click', async () => { if (await permissaoPasta(entradaHandle, true)) await verificarEntrada(); mostrarEntrada(); });
+$('btnEntradaAgora').addEventListener('click', verificarEntrada);
+
 // ---------- Lista de conferências ----------
 async function desenharConferencias() {
   const todas = (await confListar()).sort((a, b) => a.codigo < b.codigo ? 1 : -1);
@@ -428,13 +515,6 @@ function mostrarArquivo(c) {
   $('arquivoInfo').textContent = texto;
   $('btnArquivar').hidden = c.status !== 'finalizada';
   $('btnArquivar').textContent = c.arquivadoEm ? 'Gravar na pasta de novo' : 'Gravar na pasta';
-}
-
-async function gravarArquivo(dir, nome, blob) {
-  const arq = await dir.getFileHandle(nome, { create: true });
-  const w = await arq.createWritable();
-  await w.write(blob);
-  await w.close();
 }
 
 async function arquivar(codigo) {
@@ -842,4 +922,9 @@ $('btnExcluir').addEventListener('click', async () => {
   mostrarFiliais();
   mostrarBaseInfo();
   await desenharConferencias();
+  entradaHandle = (await kvLer('pastaEntrada')) || null;
+  await mostrarEntrada();
+  verificarEntrada();
+  setInterval(verificarEntrada, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verificarEntrada(); });
 })();

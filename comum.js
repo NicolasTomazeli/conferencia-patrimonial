@@ -1,7 +1,7 @@
 'use strict';
 // Funções compartilhadas entre o coletor (celular) e o painel (PC).
 
-const VERSAO_APP = '2.0.0';
+const VERSAO_APP = '2.1.0';
 const ABA_LEITURAS = 'Conferencia';
 const ABA_INFO = 'Info';
 const COLUNAS_LEITURA = [
@@ -344,6 +344,24 @@ async function lerPacote(arquivo) {
     }
   }
   return { linhas, cadastro: { v: obj.geradoEm, nomes, filialRegional, usuarios }, versao: obj.versao, geradoEm: obj.geradoEm, sha256: obj.sha256 };
+}
+
+// ---------- Pastas do aparelho (escolhidas pela pessoa) ----------
+// O navegador só deixa o app ler ou gravar na pasta que a pessoa escolheu, e pede a autorização dela.
+async function permissaoPasta(handle, pedir) {
+  if (!handle) return false;
+  if (!handle.queryPermission) return true;
+  const modo = { mode: 'readwrite' };
+  let s = await handle.queryPermission(modo);
+  if (s !== 'granted' && pedir) s = await handle.requestPermission(modo);
+  return s === 'granted';
+}
+
+async function gravarArquivo(dir, nome, blob) {
+  const arq = await dir.getFileHandle(nome, { create: true });
+  const w = await arq.createWritable();
+  await w.write(blob);
+  await w.close();
 }
 
 // ---------- Pasta de arquivos do painel ----------

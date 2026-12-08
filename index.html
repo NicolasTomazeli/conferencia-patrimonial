@@ -51,6 +51,20 @@
       </div>
     </details>
 
+    <!-- envio direto para a pasta do OneDrive -->
+    <details class="recolhe" id="envioDetalhes" hidden>
+      <summary>
+        <span class="ponto" id="envioPonto"></span>
+        <span>Envio das conferências<span class="apoio" id="envioResumo"></span></span>
+      </summary>
+      <div class="dentro">
+        <div class="info mt0" id="envioInfo"></div>
+        <button id="btnPastaEnvio" class="sec mt12">Escolher pasta de envio</button>
+        <button id="btnPastaEnvioTirar" class="texto" hidden>Voltar a usar a tela de compartilhar</button>
+        <div class="nota" id="envioMsg"></div>
+      </div>
+    </details>
+
     <div class="pilha mt14">
       <button id="btnFinalizadas" class="sec" hidden>Conferências finalizadas</button>
       <label class="btn texto">Continuar uma conferência de outro celular
@@ -102,6 +116,7 @@
   <main>
     <p class="info" id="listaVazia" hidden>Nenhuma conferência aqui.</p>
     <p class="info" id="listaDica">Toque em "Enviar" para mandar o Excel de novo.</p>
+    <div class="nota" id="listaMsg"></div>
     <ul class="lista cartoes" id="listaConfs"></ul>
   </main>
 </section>
