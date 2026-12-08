@@ -315,7 +315,6 @@ async function abrirLista(status) {
     b.textContent = status === 'aberta' ? 'Abrir' : 'Enviar';
     b.addEventListener('click', async () => {
       if (status === 'aberta') return abrirLeitura(c.codigo);
-      await prepararEnvio();
       avisoEnvio('listaMsg', await exportar(c.codigo));
     });
     li.appendChild(b);
@@ -826,101 +825,42 @@ async function montarExcel(codigo) {
   return { blob: planilhaParaBlob(wb), nome };
 }
 
-// ---------- Pasta de envio ----------
-// A pessoa escolhe uma vez a pasta do OneDrive. Depois disso, o Excel é salvo direto nela ao
-// finalizar, sem a tela de compartilhar. Quem leva o arquivo à nuvem é o aplicativo do OneDrive.
-let pastaEnvio = null;
-const TEM_PASTAS = 'showDirectoryPicker' in window;
-
-async function mostrarEnvio(texto, classe) {
-  $('envioDetalhes').hidden = !TEM_PASTAS;
-  if (!TEM_PASTAS) return;
-  $('envioPonto').className = 'ponto ' + (pastaEnvio ? 'bom' : 'aviso');
-  $('envioResumo').textContent = pastaEnvio ? 'Salvando na pasta "' + pastaEnvio.name + '"' : 'Pela tela de compartilhar';
-  $('envioInfo').textContent = pastaEnvio ?
-    'Ao finalizar, o Excel é salvo direto nesta pasta. Se o celular pedir, toque em "Permitir".' :
-    'Escolha uma vez a pasta "Conferencia" do OneDrive. Depois disso, ao finalizar, o app salva o Excel direto nela, sem passar pela tela de compartilhar.';
-  $('btnPastaEnvio').textContent = pastaEnvio ? 'Trocar a pasta' : 'Escolher pasta de envio';
-  $('btnPastaEnvioTirar').hidden = !pastaEnvio;
-  $('envioMsg').textContent = texto || '';
-  $('envioMsg').className = 'nota ' + (classe || '');
-}
-
-$('btnPastaEnvio').addEventListener('click', async () => {
-  let escolhida;
-  try { escolhida = await window.showDirectoryPicker({ id: 'envio-conferencias', mode: 'readwrite' }); }
-  catch (e) {
-    if (e.name !== 'AbortError') mostrarEnvio('Não foi possível abrir a escolha de pasta (' + e.message + ').', 'erro');
-    return;
-  }
-  // grava um arquivo de teste na hora: nem toda pasta de nuvem aceita gravação direta
-  try {
-    await gravarArquivo(escolhida, 'teste_de_envio.txt', new Blob(['Teste do app Conferência Patrimonial. Pode apagar.']));
-    try { await escolhida.removeEntry('teste_de_envio.txt'); } catch (e) {}
-  } catch (e) {
-    mostrarEnvio('A pasta "' + escolhida.name + '" não aceitou a gravação direta (' + e.message + '). O envio continua pela tela de compartilhar.', 'erro');
-    return;
-  }
-  pastaEnvio = escolhida;
-  await kvGravar('pastaEnvio', pastaEnvio);
-  mostrarEnvio('Teste de gravação feito com sucesso na pasta "' + pastaEnvio.name + '".', 'bom');
-});
-
-$('btnPastaEnvioTirar').addEventListener('click', async () => {
-  pastaEnvio = null;
-  await kvApagar('pastaEnvio');
-  mostrarEnvio('O envio voltou para a tela de compartilhar.');
-});
-
-// Chamado logo no toque do botão: o navegador só mostra o pedido de autorização em resposta a um toque.
-function prepararEnvio() {
-  return pastaEnvio ? permissaoPasta(pastaEnvio, true).catch(() => false) : Promise.resolve(false);
-}
-
-// Devolve { via: 'pasta' | 'compartilhar' | 'download' | 'cancelado', nome, erro }.
+// ---------- Envio ----------
+// O Excel sai pela tela de compartilhar do Android. Para chegar à pasta que o painel lê, a pessoa
+// escolhe OneDrive e a pasta "Conferencia". O OneDrive do Android não deixa outro app gravar direto
+// nas pastas dele, então não há como pular essa tela sem ligar o app à conta Microsoft.
+// Devolve { via: 'compartilhar' | 'download' | 'cancelado', nome }.
 async function exportar(codigo) {
   const { blob, nome } = await montarExcel(codigo);
-  let erro = '';
-  if (pastaEnvio) {
-    try {
-      if (!(await permissaoPasta(pastaEnvio, false))) throw new Error('sem autorização para a pasta');
-      await gravarArquivo(pastaEnvio, nome, blob);
-      return { via: 'pasta', nome };
-    } catch (e) { erro = e.message || String(e); }
-  }
   const arquivo = new File([blob], nome, { type: blob.type });
   try {
     if (navigator.canShare && navigator.canShare({ files: [arquivo] })) {
       await navigator.share({ files: [arquivo], title: nome });
-      return { via: 'compartilhar', nome, erro };
+      return { via: 'compartilhar', nome };
     }
   } catch (e) {
-    if (e && e.name === 'AbortError') return { via: 'cancelado', nome, erro };   // fechou a tela de compartilhar
+    if (e && e.name === 'AbortError') return { via: 'cancelado', nome };   // fechou a tela de compartilhar
   }
   baixarArquivo(blob, nome);
-  return { via: 'download', nome, erro };
+  return { via: 'download', nome };
 }
 
 function avisoEnvio(id, r) {
-  const falha = r.erro ? 'Não foi possível salvar na pasta "' + pastaEnvio.name + '" (' + r.erro + '). ' : '';
-  $(id).className = 'nota ' + (r.via === 'pasta' ? 'bom' : falha || r.via === 'cancelado' ? 'aviso' : '');
-  $(id).textContent = r.via === 'pasta' ? 'Arquivo salvo na pasta "' + pastaEnvio.name + '": ' + r.nome + '. O OneDrive envia sozinho quando houver internet.' :
-    r.via === 'cancelado' ? falha + 'O envio foi cancelado. Toque em "Enviar" para tentar de novo.' :
-    r.via === 'compartilhar' ? falha + 'Enviado pela tela de compartilhar.' : falha + 'Arquivo salvo em Downloads: ' + r.nome + '.';
+  $(id).className = 'nota ' + (r.via === 'cancelado' ? 'aviso' : r.via === 'compartilhar' ? 'bom' : '');
+  $(id).textContent = r.via === 'cancelado' ? 'O envio foi cancelado. Toque em "Enviar" para tentar de novo.' :
+    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '.' : 'Arquivo salvo em Downloads: ' + r.nome + '.';
 }
 
 $('btnParcial').addEventListener('click', async () => {
   if (!conf) return;
-  await prepararEnvio();
   avisoEnvio('camMsg', await exportar(conf.codigo));
 });
 
 $('btnFinalizar').addEventListener('click', async () => {
   if (!conf) return;
   if (!leituras.size) { alert('Nenhum item lido ainda.'); return; }
-  await prepararEnvio();
   if (!confirm('Finalizar a conferência ' + conf.codigo + ' com ' + leituras.size +
-    ' itens?\n\nDepois de finalizada, ela não pode mais receber leituras.')) return;
+    ' itens?\n\nDepois de finalizada, ela não pode mais receber leituras.\n\nNa tela seguinte, escolha OneDrive e a pasta Conferencia.')) return;
   const codigo = conf.codigo;
   conf.status = 'finalizada';
   conf.finalizadaEm = Date.now();
@@ -942,11 +882,9 @@ $('btnPausar').addEventListener('click', irMenu);
     dispositivo = Math.random().toString(36).slice(2, 6).toUpperCase();
     await kvGravar('dispositivo', dispositivo);
   }
-  await limparLegado(['chaveBase', 'chaveVivo', 'vivoPendentes']);
+  await limparLegado(['chaveBase', 'chaveVivo', 'vivoPendentes', 'pastaEnvio']);
   cadastro = (await kvLer('cadastro')) || null;
   minhaFilial = (await kvLer('minhaFilial')) || '';
-  pastaEnvio = TEM_PASTAS ? (await kvLer('pastaEnvio')) || null : null;
-  mostrarEnvio();
   const salva = await kvLer('base');
   baseInfo = await kvLer('baseInfo');
   if (salva && baseInfo) montarBase(salva);

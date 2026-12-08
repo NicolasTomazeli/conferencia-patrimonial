@@ -20,7 +20,7 @@ Este repositório contém **somente o código**. Nenhum dado de patrimônio fica
 2. **Painel:** em "Pacote para os celulares", clicar em **Gerar pacote (.json)** e enviar o arquivo às filiais por e-mail ou Teams.
 3. **Celular:** em "Pacote de dados", tocar em **Importar pacote de dados (.json)**. Na primeira vez, escolher a filial do aparelho.
 4. **Celular:** **Nova conferência**, ler as plaquetas e **Finalizar**. O app gera `Conferencia_<código>.xlsx`.
-5. **Envio:** com a **pasta de envio** escolhida (a pasta do OneDrive corporativo), o Excel é salvo direto nela e o aplicativo do OneDrive o leva à nuvem. Sem ela, o app abre a tela de compartilhar.
+5. **Envio:** o app abre a tela de compartilhar do Android; a pessoa escolhe OneDrive e a pasta `Conferencia`. O OneDrive do Android não deixa outro app gravar direto nas pastas dele.
 6. **Painel:** com a **pasta de entrada** escolhida (a mesma pasta, sincronizada no PC), o painel importa sozinho o que chega e move cada arquivo para `Processados`. Também dá para importar à mão em **Importar arquivos dos celulares**.
 
 O código da conferência segue o formato `FFF-AAAAMMDD-NN` (filial, data, sequência no aparelho).

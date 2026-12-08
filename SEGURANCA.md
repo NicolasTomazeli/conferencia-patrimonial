@@ -1,6 +1,6 @@
 # Segurança: Conferência Patrimonial e OWASP Top 10:2025
 
-Versão 2.1.0. Este documento explica como o app trata cada categoria do [OWASP Top 10:2025](https://top10.owasp.org/2025/).
+Versão 2.1.1. Este documento explica como o app trata cada categoria do [OWASP Top 10:2025](https://top10.owasp.org/2025/).
 
 ## Mudança desta versão
 
@@ -10,7 +10,7 @@ A pedido do STI, o app deixou de usar qualquer serviço na internet:
 - **Removida a base publicada no GitHub:** saíram a pasta `dados/` e a publicação pela API do GitHub, que exigia token.
 - **Novo fluxo, só por arquivo:** o painel gera um **pacote .json**, que o Patrimônio envia às filiais por canal corporativo (e-mail ou Teams). O celular importa o pacote, lê as plaquetas e devolve um **Excel** pelo mesmo canal, e o painel importa esse Excel.
 
-A partir da 2.1.0, o celular pode salvar o Excel direto em uma pasta escolhida pela pessoa, e o painel pode ler uma pasta de entrada. O app continua sem conexão: ele só grava e lê arquivos no próprio aparelho, na pasta que a pessoa autorizou. O transporte fica por conta do OneDrive corporativo, com o login e as permissões que a LBV já administra.
+A partir da 2.1.0, o painel pode ler uma pasta de entrada: a pasta do OneDrive corporativo sincronizada no PC, para onde as filiais enviam o Excel pela tela de compartilhar do celular. O app continua sem conexão: o painel só lê e grava na pasta que a pessoa autorizou. O transporte fica por conta do OneDrive corporativo, com o login e as permissões que a LBV já administra.
 
 As páginas são estáticas: HTML, CSS e JavaScript servidos pelo GitHub Pages. Elas não conversam com nenhum servidor, e a política de segurança do navegador (CSP) bloqueia qualquer conexão fora do próprio site.
 
