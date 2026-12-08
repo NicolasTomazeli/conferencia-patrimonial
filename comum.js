@@ -1,7 +1,9 @@
 'use strict';
 // Funções compartilhadas entre o coletor (celular) e o painel (PC).
 
-const VERSAO_APP = '2.1.1';
+// Ao mudar a versão, mude também o "?v=" dos arquivos em index.html e painel.html e o nome do cache em sw.js.
+// O "?v=" garante que a página e os scripts sejam sempre da mesma versão.
+const VERSAO_APP = '2.1.2';
 const ABA_LEITURAS = 'Conferencia';
 const ABA_INFO = 'Info';
 const COLUNAS_LEITURA = [
@@ -10,6 +12,12 @@ const COLUNAS_LEITURA = [
 ];
 
 const $ = id => document.getElementById(id);
+
+// Se algum script falhar ao carregar, a tela não fica parada em "Verificando...".
+window.addEventListener('error', () => {
+  const el = document.getElementById('baseResumo');
+  if (el && el.textContent === 'Verificando...') el.textContent = 'O app não carregou por completo. Feche e abra de novo, com internet.';
+});
 
 // Não funciona dentro de moldura (iframe) de outro site: evita clique induzido (clickjacking).
 // O GitHub Pages não permite o cabeçalho frame-ancestors, então a proteção fica aqui.

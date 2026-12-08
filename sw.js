@@ -1,6 +1,6 @@
 // Service worker: permite abrir o app sem internet.
 // Estratégia: tenta a rede primeiro (para receber atualizações) e cai no cache se estiver offline.
-const CACHE = 'conferencia-v15';
+const CACHE = 'conferencia-v16';
 const ARQUIVOS = [
   './', './index.html', './app.js', './comum.js', './estilo.css',
   './painel.html', './painel.js',
@@ -12,7 +12,8 @@ const ARQUIVOS = [
 ];
 
 self.addEventListener('install', ev => {
-  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting()));
+  // "reload": busca sempre no servidor, sem passar pelo cache comum do navegador
+  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', ev => {
@@ -29,7 +30,8 @@ self.addEventListener('fetch', ev => {
   // o app não usa nada de fora; qualquer outro endereço não passa pelo cache
   if (url.origin !== self.location.origin) return;
   ev.respondWith(
-    fetch(ev.request)
+    // "no-cache": confere com o servidor a cada vez, para nunca misturar arquivos de versões diferentes
+    fetch(ev.request.url, { cache: 'no-cache', credentials: 'same-origin' })
       .then(resp => {
         if (resp.ok) {
           const copia = resp.clone();
