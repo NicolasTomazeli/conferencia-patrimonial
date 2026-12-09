@@ -274,3 +274,11 @@ input[readonly] { background: #e9edf1; border-color: #d3d9e0; color: var(--tinta
 .mt20 { margin-top: 20px !important; }
 .fixo120 { flex: 0 0 120px !important; }
 .bloco-linha { display: block; }
+
+/* envio da conferência */
+.destaque { margin: 18px 0 0; font-size: 19px; font-weight: 700; }
+ol.passos { margin: 10px 0 0; padding-left: 26px; font-size: 17px; line-height: 1.45; }
+ol.passos li { margin-top: 10px; }
+ul.lista .t3 { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--tinta-2); }
+ul.lista .t3.falta { color: var(--alerta); }
+ul.lista .t3.feito { color: var(--ok); }

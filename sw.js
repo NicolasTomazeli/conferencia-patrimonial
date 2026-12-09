@@ -1,6 +1,6 @@
 // Service worker: permite abrir o app sem internet.
 // Estratégia: tenta a rede primeiro (para receber atualizações) e cai no cache se estiver offline.
-const CACHE = 'conferencia-v17';
+const CACHE = 'conferencia-v18';
 const ARQUIVOS = [
   './', './index.html', './app.js', './comum.js', './estilo.css',
   './painel.html', './painel.js',

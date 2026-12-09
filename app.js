@@ -13,7 +13,7 @@ let track = null, detector = null, lendo = false, lanterna = false, wakeLock = n
 let candidato = null, repeticoes = 0, ultimoValor = null, ultimoEm = 0;
 
 // ---------- Navegação ----------
-const TELAS = ['telaMenu', 'telaFilial', 'telaNova', 'telaLista', 'telaLeitura'];
+const TELAS = ['telaMenu', 'telaFilial', 'telaNova', 'telaLista', 'telaLeitura', 'telaEnvio'];
 let minhaFilial = '';   // filial à qual este celular está vinculado
 function mostrar(tela) {
   TELAS.forEach(t => { $(t).hidden = t !== tela; });
@@ -44,8 +44,12 @@ async function irMenu() {
   }
   $('secAbertas').hidden = !abertas.length;
   const finalizadas = todas.length - abertas.length;
+  const aEnviar = todas.filter(faltaEnviar).length;
   $('btnFinalizadas').hidden = !finalizadas;
   $('btnFinalizadas').textContent = 'Conferências finalizadas (' + finalizadas + ')';
+  $('menuEnvio').hidden = !aEnviar;
+  $('menuEnvioTexto').textContent = aEnviar === 1 ? '1 conferência finalizada ainda não foi enviada ao Patrimônio.' :
+    aEnviar + ' conferências finalizadas ainda não foram enviadas ao Patrimônio.';
   liberarMenu();
   atualizarInstalar();
   mostrar('telaMenu');
@@ -308,14 +312,19 @@ async function abrirLista(status) {
   for (const c of todas) {
     const qtd = (await leiturasDe(c.codigo)).length;
     const li = document.createElement('li');
+    const falta = faltaEnviar(c);
+    const envio = status === 'aberta' ? '' : '<div class="t3 ' + (falta ? 'falta' : c.enviadaEm ? 'feito' : '') + '">' +
+      (falta ? 'Ainda não enviada' : c.enviadaEm ? 'Enviada em ' + dataHora(c.enviadaEm).slice(0, 16) : 'Finalizada antes do controle de envio') + '</div>';
     li.innerHTML = '<div class="txt"><div class="t1">' + escapar(c.codigo) + '</div><div class="t2">Filial ' +
-      escapar(c.filial) + ', ' + qtd + ' itens, ' + dataHora(status === 'aberta' ? c.criadaEm : c.finalizadaEm).slice(0, 16) + '</div></div>';
+      escapar(c.filial) + ', ' + qtd + ' itens, ' + dataHora(status === 'aberta' ? c.criadaEm : c.finalizadaEm).slice(0, 16) + '</div>' + envio + '</div>';
     const b = document.createElement('button');
-    b.className = 'mini' + (status === 'aberta' ? '' : ' sec');
-    b.textContent = status === 'aberta' ? 'Abrir' : 'Enviar';
+    b.className = 'mini' + (status === 'aberta' || falta ? '' : ' sec');
+    b.textContent = status === 'aberta' ? 'Abrir' : falta ? 'Enviar' : 'Enviar de novo';
     b.addEventListener('click', async () => {
       if (status === 'aberta') return abrirLeitura(c.codigo);
-      avisoEnvio('listaMsg', await exportar(c.codigo));
+      const r = await enviar(c.codigo);
+      await abrirLista('finalizada');
+      avisoEnvio('listaMsg', r);
     });
     li.appendChild(b);
     ul.appendChild(li);
@@ -865,11 +874,47 @@ async function exportar(codigo) {
   return { via: 'download', nome };
 }
 
+// Conferência finalizada que ainda não passou pela tela de compartilhar.
+const faltaEnviar = c => c.status === 'finalizada' && !c.enviadaEm && !c.envioAntigo;
+
+// Envia e, se o arquivo foi entregue a um aplicativo, anota a data na conferência.
+// O celular só sabe que a pessoa escolheu um aplicativo, não se o arquivo chegou ao destino.
+async function enviar(codigo) {
+  const r = await exportar(codigo);
+  if (r.via === 'compartilhar') {
+    const c = await confLer(codigo);
+    if (c && c.status === 'finalizada') { c.enviadaEm = Date.now(); delete c.envioAntigo; await confGravar(c); }
+  }
+  return r;
+}
+
+// Tela de envio: aparece ao finalizar, com o passo a passo.
+let envioCodigo = '';
+async function abrirEnvio(codigo) {
+  envioCodigo = codigo;
+  const qtd = (await leiturasDe(codigo)).length;
+  $('envioTitulo').textContent = 'Conferência ' + codigo + ' finalizada, com ' + qtd + (qtd === 1 ? ' item.' : ' itens.');
+  $('envioMsg').textContent = ''; $('envioMsg').className = 'nota';
+  mostrar('telaEnvio');
+}
+$('btnEnviarAgora').addEventListener('click', async () => {
+  const r = await enviar(envioCodigo);
+  if (r.via === 'cancelado' || r.via === 'toque') {
+    $('envioMsg').className = 'nota aviso';
+    $('envioMsg').textContent = 'O envio não foi concluído. Toque em "Enviar agora" de novo.';
+    return;
+  }
+  await abrirLista('finalizada');
+  avisoEnvio('listaMsg', r);
+});
+$('btnEnviarDepois').addEventListener('click', irMenu);
+$('btnMenuEnvio').addEventListener('click', () => abrirLista('finalizada'));
+
 function avisoEnvio(id, r) {
   $(id).className = 'nota ' + (r.via === 'cancelado' || r.via === 'toque' ? 'aviso' : r.via === 'compartilhar' ? 'bom' : '');
   $(id).textContent = r.via === 'cancelado' ? 'O envio foi cancelado. Toque em "Enviar" para tentar de novo.' :
     r.via === 'toque' ? 'A tela de compartilhar não abriu. Toque em "Enviar" para mandar o arquivo.' :
-    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '.' : 'Este navegador não compartilha arquivos. Salvo em Downloads: ' + r.nome + '.';
+    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '. Se ele não foi para o OneDrive, toque em "Enviar de novo".' : 'Este navegador não compartilha arquivos. Salvo em Downloads: ' + r.nome + '.';
 }
 
 $('btnParcial').addEventListener('click', async () => {
@@ -881,15 +926,14 @@ $('btnFinalizar').addEventListener('click', async () => {
   if (!conf) return;
   if (!leituras.size) { alert('Nenhum item lido ainda.'); return; }
   if (!confirm('Finalizar a conferência ' + conf.codigo + ' com ' + leituras.size +
-    ' itens?\n\nDepois de finalizada, ela não pode mais receber leituras.\n\nNa tela seguinte, escolha OneDrive e a pasta Conferencia.')) return;
+    ' itens?\n\nDepois de finalizada, ela não pode mais receber leituras.')) return;
   const codigo = conf.codigo;
   conf.status = 'finalizada';
   conf.finalizadaEm = Date.now();
   await confGravar(conf);
   pararCamera();
-  const r = await exportar(codigo);
-  await abrirLista('finalizada');
-  avisoEnvio('listaMsg', r);
+  conf = null;
+  abrirEnvio(codigo);   // o envio parte de um toque novo, na tela com o passo a passo
 });
 
 $('btnPausar').addEventListener('click', irMenu);
@@ -906,6 +950,13 @@ $('btnPausar').addEventListener('click', irMenu);
   await limparLegado(['chaveBase', 'chaveVivo', 'vivoPendentes', 'pastaEnvio']);
   cadastro = (await kvLer('cadastro')) || null;
   minhaFilial = (await kvLer('minhaFilial')) || '';
+  // conferências finalizadas antes de existir o controle de envio não entram no aviso de "falta enviar"
+  if (!(await kvLer('envioControle'))) {
+    for (const c of await confListar()) {
+      if (c.status === 'finalizada' && !c.enviadaEm) { c.envioAntigo = true; await confGravar(c); }
+    }
+    await kvGravar('envioControle', 1);
+  }
   const salva = await kvLer('base');
   baseInfo = await kvLer('baseInfo');
   if (salva && baseInfo) montarBase(salva);

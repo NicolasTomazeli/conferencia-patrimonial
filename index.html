@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="estilo.css?v=2.2.0">
+<link rel="stylesheet" href="estilo.css?v=2.3.0">
 </head>
 <body>
 
@@ -50,6 +50,11 @@
         <div class="nota" id="baseMsg"></div>
       </div>
     </details>
+
+    <div class="nota aviso" id="menuEnvio" hidden>
+      <span id="menuEnvioTexto"></span>
+      <button id="btnMenuEnvio" class="mt8">Enviar agora</button>
+    </div>
 
     <div class="pilha mt14">
       <button id="btnFinalizadas" class="sec" hidden>Conferências finalizadas</button>
@@ -101,9 +106,27 @@
   <header class="topo"><button data-voltar>Voltar</button><h1 id="listaTitulo">Conferências</h1></header>
   <main>
     <p class="info" id="listaVazia" hidden>Nenhuma conferência aqui.</p>
-    <p class="info" id="listaDica">Toque em "Enviar" para mandar o arquivo de novo. Na tela de compartilhar, escolha OneDrive e a pasta "Conferencia".</p>
+    <p class="info" id="listaDica">Ao tocar em "Enviar", escolha OneDrive e a pasta "Conferencia".</p>
     <div class="nota" id="listaMsg"></div>
     <ul class="lista cartoes" id="listaConfs"></ul>
+  </main>
+</section>
+
+<!-- ===== ENVIO ===== -->
+<section id="telaEnvio" hidden>
+  <header class="topo"><h1>Enviar a conferência</h1></header>
+  <main>
+    <div class="nota bom" id="envioTitulo"></div>
+    <p class="destaque">Falta enviar ao Patrimônio.</p>
+    <ol class="passos">
+      <li>Toque em <b>Enviar agora</b>, aqui embaixo.</li>
+      <li>Na tela que abrir, toque em <b>OneDrive</b>.</li>
+      <li>Entre na pasta <b>Conferencia</b>, se ela já não estiver aberta.</li>
+      <li>Confirme o envio no botão do OneDrive.</li>
+    </ol>
+    <button id="btnEnviarAgora" class="grande mt14">Enviar agora</button>
+    <div class="nota" id="envioMsg"></div>
+    <button id="btnEnviarDepois" class="texto">Enviar depois</button>
   </main>
 </section>
 
@@ -180,10 +203,10 @@
   </div>
 </section>
 
-<script src="lib/xlsx.full.min.js?v=2.2.0"></script>
-<script src="lib/zxing-reader.js?v=2.2.0"></script>
-<script src="lib/ocr/tesseract.min.js?v=2.2.0"></script>
-<script src="comum.js?v=2.2.0"></script>
-<script src="app.js?v=2.2.0"></script>
+<script src="lib/xlsx.full.min.js?v=2.3.0"></script>
+<script src="lib/zxing-reader.js?v=2.3.0"></script>
+<script src="lib/ocr/tesseract.min.js?v=2.3.0"></script>
+<script src="comum.js?v=2.3.0"></script>
+<script src="app.js?v=2.3.0"></script>
 </body>
 </html>
