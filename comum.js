@@ -3,7 +3,7 @@
 
 // Ao mudar a versão, mude também o "?v=" dos arquivos em index.html e painel.html e o nome do cache em sw.js.
 // O "?v=" garante que a página e os scripts sejam sempre da mesma versão.
-const VERSAO_APP = '2.3.0';
+const VERSAO_APP = '2.3.1';
 const ABA_LEITURAS = 'Conferencia';
 const ABA_INFO = 'Info';
 const COLUNAS_LEITURA = [

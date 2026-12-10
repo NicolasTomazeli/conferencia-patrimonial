@@ -314,7 +314,7 @@ async function abrirLista(status) {
     const li = document.createElement('li');
     const falta = faltaEnviar(c);
     const envio = status === 'aberta' ? '' : '<div class="t3 ' + (falta ? 'falta' : c.enviadaEm ? 'feito' : '') + '">' +
-      (falta ? 'Ainda não enviada' : c.enviadaEm ? 'Enviada em ' + dataHora(c.enviadaEm).slice(0, 16) : 'Finalizada antes do controle de envio') + '</div>';
+      (falta ? 'Ainda não enviada' : c.enviadaEm ? 'Envio confirmado em ' + dataHora(c.enviadaEm).slice(0, 16) : 'Finalizada antes do controle de envio') + '</div>';
     li.innerHTML = '<div class="txt"><div class="t1">' + escapar(c.codigo) + '</div><div class="t2">Filial ' +
       escapar(c.filial) + ', ' + qtd + ' itens, ' + dataHora(status === 'aberta' ? c.criadaEm : c.finalizadaEm).slice(0, 16) + '</div>' + envio + '</div>';
     const b = document.createElement('button');
@@ -322,9 +322,7 @@ async function abrirLista(status) {
     b.textContent = status === 'aberta' ? 'Abrir' : falta ? 'Enviar' : 'Enviar de novo';
     b.addEventListener('click', async () => {
       if (status === 'aberta') return abrirLeitura(c.codigo);
-      const r = await enviar(c.codigo);
-      await abrirLista('finalizada');
-      avisoEnvio('listaMsg', r);
+      await enviarEConfirmar(c.codigo);
     });
     li.appendChild(b);
     ul.appendChild(li);
@@ -877,35 +875,57 @@ async function exportar(codigo) {
 // Conferência finalizada que ainda não passou pela tela de compartilhar.
 const faltaEnviar = c => c.status === 'finalizada' && !c.enviadaEm && !c.envioAntigo;
 
-// Envia e, se o arquivo foi entregue a um aplicativo, anota a data na conferência.
-// O celular só sabe que a pessoa escolheu um aplicativo, não se o arquivo chegou ao destino.
-async function enviar(codigo) {
-  const r = await exportar(codigo);
-  if (r.via === 'compartilhar') {
-    const c = await confLer(codigo);
-    if (c && c.status === 'finalizada') { c.enviadaEm = Date.now(); delete c.envioAntigo; await confGravar(c); }
-  }
-  return r;
+// O celular só sabe que a pessoa escolheu um aplicativo na tela de compartilhar, não se o arquivo
+// chegou. Por isso a conferência só é marcada como enviada quando a própria pessoa confirma.
+let envioCodigo = '';
+
+function estadoEnvio(confirmar) {
+  $('envioPassos').hidden = confirmar;
+  $('envioConfirma').hidden = !confirmar;
 }
 
 // Tela de envio: aparece ao finalizar, com o passo a passo.
-let envioCodigo = '';
 async function abrirEnvio(codigo) {
   envioCodigo = codigo;
   const qtd = (await leiturasDe(codigo)).length;
   $('envioTitulo').textContent = 'Conferência ' + codigo + ' finalizada, com ' + qtd + (qtd === 1 ? ' item.' : ' itens.');
   $('envioMsg').textContent = ''; $('envioMsg').className = 'nota';
+  estadoEnvio(false);
   mostrar('telaEnvio');
 }
-$('btnEnviarAgora').addEventListener('click', async () => {
-  const r = await enviar(envioCodigo);
-  if (r.via === 'cancelado' || r.via === 'toque') {
+
+// Abre o compartilhamento e, se a pessoa escolheu um aplicativo, pergunta se o envio deu certo.
+async function enviarEConfirmar(codigo) {
+  envioCodigo = codigo;
+  const r = await exportar(codigo);
+  if (r.via === 'compartilhar') {
+    $('envioTitulo').textContent = 'Conferência ' + codigo;
+    $('envioMsg').textContent = ''; $('envioMsg').className = 'nota';
+    estadoEnvio(true);
+    mostrar('telaEnvio');
+    return;
+  }
+  if ((r.via === 'cancelado' || r.via === 'toque') && !$('telaEnvio').hidden) {
     $('envioMsg').className = 'nota aviso';
     $('envioMsg').textContent = 'O envio não foi concluído. Toque em "Enviar agora" de novo.';
     return;
   }
   await abrirLista('finalizada');
   avisoEnvio('listaMsg', r);
+}
+
+$('btnEnviarAgora').addEventListener('click', () => enviarEConfirmar(envioCodigo));
+$('btnEnvioSim').addEventListener('click', async () => {
+  const c = await confLer(envioCodigo);
+  if (c && c.status === 'finalizada') { c.enviadaEm = Date.now(); delete c.envioAntigo; await confGravar(c); }
+  await abrirLista('finalizada');
+});
+$('btnEnvioNao').addEventListener('click', async () => {
+  const c = await confLer(envioCodigo);
+  if (c && c.enviadaEm) { delete c.enviadaEm; await confGravar(c); }   // um reenvio que falhou desfaz a marca
+  estadoEnvio(false);
+  $('envioMsg').className = 'nota aviso';
+  $('envioMsg').textContent = 'A conferência continua como "ainda não enviada". Tente de novo ou escolha outro aplicativo, como o Outlook.';
 });
 $('btnEnviarDepois').addEventListener('click', irMenu);
 $('btnMenuEnvio').addEventListener('click', () => abrirLista('finalizada'));
@@ -914,7 +934,7 @@ function avisoEnvio(id, r) {
   $(id).className = 'nota ' + (r.via === 'cancelado' || r.via === 'toque' ? 'aviso' : r.via === 'compartilhar' ? 'bom' : '');
   $(id).textContent = r.via === 'cancelado' ? 'O envio foi cancelado. Toque em "Enviar" para tentar de novo.' :
     r.via === 'toque' ? 'A tela de compartilhar não abriu. Toque em "Enviar" para mandar o arquivo.' :
-    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '. Se ele não foi para o OneDrive, toque em "Enviar de novo".' : 'Este navegador não compartilha arquivos. Salvo em Downloads: ' + r.nome + '.';
+    r.via === 'compartilhar' ? 'Arquivo entregue: ' + r.nome + '.' : 'Este navegador não compartilha arquivos. Salvo em Downloads: ' + r.nome + '.';
 }
 
 $('btnParcial').addEventListener('click', async () => {

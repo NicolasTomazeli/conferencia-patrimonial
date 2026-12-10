@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="estilo.css?v=2.3.0">
+<link rel="stylesheet" href="estilo.css?v=2.3.1">
 </head>
 <body>
 
@@ -117,6 +117,13 @@
   <header class="topo"><h1>Enviar a conferência</h1></header>
   <main>
     <div class="nota bom" id="envioTitulo"></div>
+    <div id="envioConfirma" hidden>
+      <p class="destaque">O envio deu certo?</p>
+      <p class="info">Responda "Sim" só se o OneDrive abriu, você escolheu a pasta Conferencia e confirmou o envio.</p>
+      <button id="btnEnvioSim" class="grande mt14">Sim, enviei</button>
+      <button id="btnEnvioNao" class="sec mt12">Não deu certo</button>
+    </div>
+    <div id="envioPassos">
     <p class="destaque">Falta enviar ao Patrimônio.</p>
     <ol class="passos">
       <li>Toque em <b>Enviar agora</b>, aqui embaixo.</li>
@@ -125,8 +132,9 @@
       <li>Confirme o envio no botão do OneDrive.</li>
     </ol>
     <button id="btnEnviarAgora" class="grande mt14">Enviar agora</button>
-    <div class="nota" id="envioMsg"></div>
     <button id="btnEnviarDepois" class="texto">Enviar depois</button>
+    </div>
+    <div class="nota" id="envioMsg"></div>
   </main>
 </section>
 
@@ -203,10 +211,10 @@
   </div>
 </section>
 
-<script src="lib/xlsx.full.min.js?v=2.3.0"></script>
-<script src="lib/zxing-reader.js?v=2.3.0"></script>
-<script src="lib/ocr/tesseract.min.js?v=2.3.0"></script>
-<script src="comum.js?v=2.3.0"></script>
-<script src="app.js?v=2.3.0"></script>
+<script src="lib/xlsx.full.min.js?v=2.3.1"></script>
+<script src="lib/zxing-reader.js?v=2.3.1"></script>
+<script src="lib/ocr/tesseract.min.js?v=2.3.1"></script>
+<script src="comum.js?v=2.3.1"></script>
+<script src="app.js?v=2.3.1"></script>
 </body>
 </html>
